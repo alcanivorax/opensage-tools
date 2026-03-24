@@ -1,0 +1,268 @@
+{
+  "name": "opensage-tools",
+  "version": "1.0.0",
+  "description": "Official toolset for OpenSage CLI",
+  "tools": [
+    {
+      "name": "filesystem",
+      "description": "File system operations - read, write, delete, list, copy, move files and directories",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write",
+              "delete",
+              "list",
+              "copy",
+              "move",
+              "mkdir",
+              "exists"
+            ],
+            "description": "The file system operation to perform"
+          },
+          "path": {
+            "type": "string",
+            "description": "File or directory path"
+          },
+          "content": {
+            "type": "string",
+            "description": "Content for write operations"
+          },
+          "dest": {
+            "type": "string",
+            "description": "Destination path for copy/move operations"
+          },
+          "recursive": {
+            "type": "boolean",
+            "description": "Recursively process directories"
+          }
+        },
+        "required": ["action", "path"]
+      }
+    },
+    {
+      "name": "git",
+      "description": "Git operations - status, log, diff, commit, push, pull, branch management",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "status",
+              "log",
+              "diff",
+              "commit",
+              "push",
+              "pull",
+              "branch",
+              "checkout",
+              "stash",
+              "fetch"
+            ],
+            "description": "Git action to perform"
+          },
+          "message": {
+            "type": "string",
+            "description": "Commit message for commit action"
+          },
+          "branch": {
+            "type": "string",
+            "description": "Branch name for branch/checkout actions"
+          },
+          "path": {
+            "type": "string",
+            "description": "File or directory path for diff"
+          }
+        },
+        "required": ["action"]
+      }
+    },
+    {
+      "name": "docker",
+      "description": "Docker container operations - list, start, stop, logs, exec commands",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "ps",
+              "images",
+              "start",
+              "stop",
+              "restart",
+              "logs",
+              "exec",
+              "run",
+              "rm",
+              "rmi"
+            ],
+            "description": "Docker action to perform"
+          },
+          "container": {
+            "type": "string",
+            "description": "Container name or ID"
+          },
+          "command": {
+            "type": "string",
+            "description": "Command to execute"
+          },
+          "image": {
+            "type": "string",
+            "description": "Docker image for run action"
+          },
+          "flags": {
+            "type": "string",
+            "description": "Additional Docker flags"
+          }
+        },
+        "required": ["action"]
+      }
+    },
+    {
+      "name": "npm",
+      "description": "NPM package manager operations - install, uninstall, run scripts, audit",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "install",
+              "uninstall",
+              "update",
+              "run",
+              "audit",
+              "outdated",
+              "list",
+              "init"
+            ],
+            "description": "NPM action to perform"
+          },
+          "package": {
+            "type": "string",
+            "description": "Package name(s) for install/uninstall"
+          },
+          "script": {
+            "type": "string",
+            "description": "Script name to run"
+          },
+          "flags": {
+            "type": "string",
+            "description": "Additional npm flags (e.g., -D, -g, --save-exact)"
+          }
+        },
+        "required": ["action"]
+      }
+    },
+    {
+      "name": "grep",
+      "description": "Search for patterns in files - find text, regex search, count occurrences",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "description": "Search pattern or regex"
+          },
+          "path": {
+            "type": "string",
+            "description": "Directory or file to search in"
+          },
+          "recursive": {
+            "type": "boolean",
+            "description": "Search recursively"
+          },
+          "ignore_case": {
+            "type": "boolean",
+            "description": "Case insensitive search"
+          },
+          "whole_word": {
+            "type": "boolean",
+            "description": "Match whole words only"
+          },
+          "files_with_matches": {
+            "type": "boolean",
+            "description": "Show only files with matches"
+          },
+          "count": {
+            "type": "boolean",
+            "description": "Show only count of matches per file"
+          },
+          "file_pattern": {
+            "type": "string",
+            "description": "File pattern to match (e.g., *.ts, *.js)"
+          }
+        },
+        "required": ["pattern", "path"]
+      }
+    },
+    {
+      "name": "process",
+      "description": "Process management - list, kill, search running processes",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["list", "kill", "find", "info"],
+            "description": "Process action"
+          },
+          "pid": {
+            "type": "number",
+            "description": "Process ID for kill/info"
+          },
+          "name": {
+            "type": "string",
+            "description": "Process name to search for"
+          },
+          "signal": {
+            "type": "string",
+            "description": "Signal to send (default: SIGTERM)"
+          }
+        },
+        "required": ["action"]
+      }
+    },
+    {
+      "name": "network",
+      "description": "Network utilities - ping, curl, port check, DNS lookup, bandwidth test",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["ping", "curl", "dns", "ports", "listen"],
+            "description": "Network action"
+          },
+          "host": {
+            "type": "string",
+            "description": "Host to ping or lookup"
+          },
+          "url": {
+            "type": "string",
+            "description": "URL for curl"
+          },
+          "method": {
+            "type": "string",
+            "enum": ["GET", "POST", "PUT", "DELETE", "PATCH"],
+            "description": "HTTP method"
+          },
+          "headers": {
+            "type": "object",
+            "description": "HTTP headers as JSON"
+          },
+          "body": {
+            "type": "string",
+            "description": "Request body"
+          }
+        },
+        "required": ["action"]
+      }
+    }
+  ]
+}
