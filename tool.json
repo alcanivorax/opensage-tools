@@ -1,267 +1,1134 @@
 {
   "name": "opensage-tools",
-  "version": "1.0.0",
-  "description": "Official toolset for OpenSage CLI",
+  "version": "2.0.0",
+  "description": "Official toolset for OpenSage CLI — developer, system, data, and productivity tools",
   "tools": [
     {
-      "name": "filesystem",
-      "description": "File system operations - read, write, delete, list, copy, move files and directories",
+      "name": "git_status",
+      "description": "Show the working tree status of the current git repository",
       "input_schema": {
         "type": "object",
         "properties": {
-          "action": {
-            "type": "string",
-            "enum": [
-              "read",
-              "write",
-              "delete",
-              "list",
-              "copy",
-              "move",
-              "mkdir",
-              "exists"
-            ],
-            "description": "The file system operation to perform"
-          },
           "path": {
             "type": "string",
-            "description": "File or directory path"
-          },
-          "content": {
-            "type": "string",
-            "description": "Content for write operations"
-          },
-          "dest": {
-            "type": "string",
-            "description": "Destination path for copy/move operations"
-          },
-          "recursive": {
-            "type": "boolean",
-            "description": "Recursively process directories"
+            "description": "Path to the git repository (default: current directory)"
           }
         },
-        "required": ["action", "path"]
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "git -C ${input.path} status 2>&1"
       }
     },
     {
-      "name": "git",
-      "description": "Git operations - status, log, diff, commit, push, pull, branch management",
+      "name": "git_log",
+      "description": "Show recent commit history as a compact one-line graph (last 20 commits)",
       "input_schema": {
         "type": "object",
         "properties": {
-          "action": {
+          "path": {
             "type": "string",
-            "enum": [
-              "status",
-              "log",
-              "diff",
-              "commit",
-              "push",
-              "pull",
-              "branch",
-              "checkout",
-              "stash",
-              "fetch"
-            ],
-            "description": "Git action to perform"
+            "description": "Path to the git repository (default: current directory)"
+          }
+        },
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "git -C ${input.path} log --oneline --graph --decorate -20 2>&1"
+      }
+    },
+    {
+      "name": "git_diff",
+      "description": "Show unstaged changes in the working tree. Optionally diff a specific file.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Specific file to diff (optional — omit to show all changes)"
           },
+          "path": {
+            "type": "string",
+            "description": "Path to the git repository (default: current directory)"
+          }
+        },
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "git -C ${input.path} diff ${input.file} 2>&1"
+      }
+    },
+    {
+      "name": "git_commit",
+      "description": "Stage all changes and create a commit with the given message",
+      "input_schema": {
+        "type": "object",
+        "properties": {
           "message": {
             "type": "string",
-            "description": "Commit message for commit action"
+            "description": "The commit message"
+          },
+          "path": {
+            "type": "string",
+            "description": "Path to the git repository (default: current directory)"
+          }
+        },
+        "required": ["message"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "git -C ${input.path} add -A && git -C ${input.path} commit -m ${input.message} 2>&1"
+      }
+    },
+    {
+      "name": "git_push",
+      "description": "Push commits to a remote repository",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "remote": {
+            "type": "string",
+            "description": "Remote name (default: origin)"
           },
           "branch": {
             "type": "string",
-            "description": "Branch name for branch/checkout actions"
+            "description": "Branch name to push (default: current branch)"
           },
           "path": {
             "type": "string",
-            "description": "File or directory path for diff"
+            "description": "Path to the git repository (default: current directory)"
           }
         },
-        "required": ["action"]
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "git -C ${input.path} push ${input.remote} ${input.branch} 2>&1"
       }
     },
     {
-      "name": "docker",
-      "description": "Docker container operations - list, start, stop, logs, exec commands",
+      "name": "git_pull",
+      "description": "Pull latest changes from the remote repository",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path to the git repository (default: current directory)"
+          }
+        },
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "git -C ${input.path} pull 2>&1"
+      }
+    },
+    {
+      "name": "git_branch",
+      "description": "List all local and remote branches",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path to the git repository (default: current directory)"
+          }
+        },
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "git -C ${input.path} branch -a 2>&1"
+      }
+    },
+    {
+      "name": "git_checkout",
+      "description": "Switch to a branch or create a new one",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "branch": {
+            "type": "string",
+            "description": "Branch name to switch to"
+          },
+          "create": {
+            "type": "boolean",
+            "description": "Create the branch if it does not exist (adds -b flag)"
+          },
+          "path": {
+            "type": "string",
+            "description": "Path to the git repository (default: current directory)"
+          }
+        },
+        "required": ["branch"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "git -C ${input.path} checkout $([ '${input.create}' = 'true' ] && echo '-b' || echo '') ${input.branch} 2>&1"
+      }
+    },
+    {
+      "name": "git_stash",
+      "description": "Stash uncommitted changes or list/pop the stash",
       "input_schema": {
         "type": "object",
         "properties": {
           "action": {
             "type": "string",
-            "enum": [
-              "ps",
-              "images",
-              "start",
-              "stop",
-              "restart",
-              "logs",
-              "exec",
-              "run",
-              "rm",
-              "rmi"
-            ],
-            "description": "Docker action to perform"
-          },
+            "enum": ["push", "pop", "list", "drop"],
+            "description": "Stash action: push (save), pop (restore), list, or drop"
+          }
+        },
+        "required": ["action"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "git stash ${input.action} 2>&1"
+      }
+    },
+    {
+      "name": "docker_ps",
+      "description": "List running Docker containers. Pass all=true to include stopped containers.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "all": {
+            "type": "boolean",
+            "description": "Show all containers including stopped ones"
+          }
+        },
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "docker ps $([ '${input.all}' = 'true' ] && echo '--all' || echo '') --format 'table {{.ID}}\\t{{.Image}}\\t{{.Status}}\\t{{.Names}}\\t{{.Ports}}' 2>&1"
+      }
+    },
+    {
+      "name": "docker_images",
+      "description": "List locally available Docker images",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "docker images --format 'table {{.Repository}}\\t{{.Tag}}\\t{{.Size}}\\t{{.CreatedSince}}' 2>&1"
+      }
+    },
+    {
+      "name": "docker_logs",
+      "description": "Fetch the last N lines of logs from a Docker container",
+      "input_schema": {
+        "type": "object",
+        "properties": {
           "container": {
             "type": "string",
             "description": "Container name or ID"
           },
-          "command": {
-            "type": "string",
-            "description": "Command to execute"
-          },
-          "image": {
-            "type": "string",
-            "description": "Docker image for run action"
-          },
-          "flags": {
-            "type": "string",
-            "description": "Additional Docker flags"
+          "lines": {
+            "type": "number",
+            "description": "Number of lines to tail (default: 50)"
           }
         },
-        "required": ["action"]
+        "required": ["container"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "docker logs --tail ${input.lines} ${input.container} 2>&1"
       }
     },
     {
-      "name": "npm",
-      "description": "NPM package manager operations - install, uninstall, run scripts, audit",
+      "name": "docker_stop",
+      "description": "Stop one or more running Docker containers",
       "input_schema": {
         "type": "object",
         "properties": {
-          "action": {
+          "container": {
             "type": "string",
-            "enum": [
-              "install",
-              "uninstall",
-              "update",
-              "run",
-              "audit",
-              "outdated",
-              "list",
-              "init"
-            ],
-            "description": "NPM action to perform"
-          },
-          "package": {
-            "type": "string",
-            "description": "Package name(s) for install/uninstall"
-          },
-          "script": {
-            "type": "string",
-            "description": "Script name to run"
-          },
-          "flags": {
-            "type": "string",
-            "description": "Additional npm flags (e.g., -D, -g, --save-exact)"
+            "description": "Container name or ID to stop"
           }
         },
-        "required": ["action"]
+        "required": ["container"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "docker stop ${input.container} 2>&1"
       }
     },
     {
-      "name": "grep",
-      "description": "Search for patterns in files - find text, regex search, count occurrences",
+      "name": "docker_restart",
+      "description": "Restart a Docker container",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "container": {
+            "type": "string",
+            "description": "Container name or ID to restart"
+          }
+        },
+        "required": ["container"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "docker restart ${input.container} 2>&1"
+      }
+    },
+    {
+      "name": "docker_stats",
+      "description": "Show a snapshot of resource usage (CPU, memory) for all running containers",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "docker stats --no-stream --format 'table {{.Name}}\\t{{.CPUPerc}}\\t{{.MemUsage}}\\t{{.NetIO}}' 2>&1"
+      }
+    },
+    {
+      "name": "npm_install",
+      "description": "Install one or more npm packages. Supports flags like -D, -g, --save-exact.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "packages": {
+            "type": "string",
+            "description": "Package name(s) to install, space-separated (e.g. 'lodash' or 'react react-dom'). Omit to install from package.json."
+          },
+          "flags": {
+            "type": "string",
+            "description": "Additional npm flags (e.g. -D for devDependency, -g for global, --save-exact)"
+          }
+        },
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "npm install ${input.packages} ${input.flags} 2>&1"
+      }
+    },
+    {
+      "name": "npm_run",
+      "description": "Run a script defined in package.json",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "script": {
+            "type": "string",
+            "description": "The script name to run (e.g. build, test, dev)"
+          }
+        },
+        "required": ["script"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "npm run ${input.script} 2>&1"
+      }
+    },
+    {
+      "name": "npm_outdated",
+      "description": "Show outdated packages in the current project",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "npm outdated 2>&1"
+      }
+    },
+    {
+      "name": "npm_audit",
+      "description": "Run a security audit of installed npm packages",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "npm audit 2>&1"
+      }
+    },
+    {
+      "name": "search_code",
+      "description": "Search for a pattern or regex inside source files. Returns matching lines with file names and line numbers.",
       "input_schema": {
         "type": "object",
         "properties": {
           "pattern": {
             "type": "string",
-            "description": "Search pattern or regex"
+            "description": "Search pattern or regular expression"
           },
           "path": {
             "type": "string",
-            "description": "Directory or file to search in"
-          },
-          "recursive": {
-            "type": "boolean",
-            "description": "Search recursively"
-          },
-          "ignore_case": {
-            "type": "boolean",
-            "description": "Case insensitive search"
-          },
-          "whole_word": {
-            "type": "boolean",
-            "description": "Match whole words only"
-          },
-          "files_with_matches": {
-            "type": "boolean",
-            "description": "Show only files with matches"
-          },
-          "count": {
-            "type": "boolean",
-            "description": "Show only count of matches per file"
+            "description": "Directory or file to search in (default: current directory)"
           },
           "file_pattern": {
             "type": "string",
-            "description": "File pattern to match (e.g., *.ts, *.js)"
+            "description": "Glob pattern to filter files (e.g. *.ts, *.py). Omit to search all files."
+          },
+          "ignore_case": {
+            "type": "boolean",
+            "description": "Case-insensitive search"
           }
         },
-        "required": ["pattern", "path"]
+        "required": ["pattern"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "grep -rn --include=${input.file_pattern} ${input.pattern} ${input.path} 2>&1 | head -60"
       }
     },
     {
-      "name": "process",
-      "description": "Process management - list, kill, search running processes",
+      "name": "find_files",
+      "description": "Find files by name pattern, excluding .git and node_modules. Returns up to 50 matches.",
       "input_schema": {
         "type": "object",
         "properties": {
-          "action": {
-            "type": "string",
-            "enum": ["list", "kill", "find", "info"],
-            "description": "Process action"
-          },
-          "pid": {
-            "type": "number",
-            "description": "Process ID for kill/info"
-          },
           "name": {
             "type": "string",
-            "description": "Process name to search for"
+            "description": "Filename pattern to search for (e.g. '*.ts', 'README*', 'config.json')"
           },
-          "signal": {
+          "dir": {
             "type": "string",
-            "description": "Signal to send (default: SIGTERM)"
+            "description": "Root directory to search from (default: current directory)"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["f", "d"],
+            "description": "Limit to files (f) or directories (d). Omit for both."
           }
         },
-        "required": ["action"]
+        "required": ["name"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "find ${input.dir} -name ${input.name} -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/.next/*' 2>&1 | head -50"
       }
     },
     {
-      "name": "network",
-      "description": "Network utilities - ping, curl, port check, DNS lookup, bandwidth test",
+      "name": "http_get",
+      "description": "Perform an HTTP GET request and return the response body with status code",
       "input_schema": {
         "type": "object",
         "properties": {
-          "action": {
-            "type": "string",
-            "enum": ["ping", "curl", "dns", "ports", "listen"],
-            "description": "Network action"
-          },
-          "host": {
-            "type": "string",
-            "description": "Host to ping or lookup"
-          },
           "url": {
             "type": "string",
-            "description": "URL for curl"
-          },
-          "method": {
-            "type": "string",
-            "enum": ["GET", "POST", "PUT", "DELETE", "PATCH"],
-            "description": "HTTP method"
+            "description": "The URL to fetch"
           },
           "headers": {
-            "type": "object",
-            "description": "HTTP headers as JSON"
+            "type": "string",
+            "description": "Optional headers as a curl -H string (e.g. 'Authorization: Bearer token')"
+          }
+        },
+        "required": ["url"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "[ -n ${input.headers} ] && curl -sL -w '\\n--- Status: %{http_code} | Time: %{time_total}s ---' -H ${input.headers} ${input.url} || curl -sL -w '\\n--- Status: %{http_code} | Time: %{time_total}s ---' ${input.url} 2>&1 | head -150"
+      }
+    },
+    {
+      "name": "http_post",
+      "description": "Perform an HTTP POST request with a JSON body",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The URL to POST to"
           },
           "body": {
             "type": "string",
-            "description": "Request body"
+            "description": "JSON request body as a string"
+          },
+          "headers": {
+            "type": "string",
+            "description": "Optional extra headers as a curl -H string"
           }
         },
-        "required": ["action"]
+        "required": ["url", "body"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "[ -n ${input.headers} ] && curl -s -X POST -H 'Content-Type: application/json' -H ${input.headers} -d ${input.body} -w '\\n--- Status: %{http_code} ---' ${input.url} || curl -s -X POST -H 'Content-Type: application/json' -d ${input.body} -w '\\n--- Status: %{http_code} ---' ${input.url} 2>&1"
+      }
+    },
+    {
+      "name": "ping_host",
+      "description": "Ping a host to check connectivity and measure round-trip time",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "Hostname or IP address to ping"
+          },
+          "count": {
+            "type": "number",
+            "description": "Number of ping packets to send (default: 4)"
+          }
+        },
+        "required": ["host"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "ping -c ${input.count} ${input.host} 2>&1"
+      }
+    },
+    {
+      "name": "dns_lookup",
+      "description": "Look up DNS records for a domain — returns A, MX, and NS records",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "Domain name to look up (e.g. google.com)"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["A", "AAAA", "MX", "NS", "TXT", "CNAME", "ANY"],
+            "description": "DNS record type (default: A)"
+          }
+        },
+        "required": ["host"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "dig +noall +answer ${input.type} ${input.host} 2>&1 || nslookup -type=${input.type} ${input.host} 2>&1"
+      }
+    },
+    {
+      "name": "open_ports",
+      "description": "List all TCP ports currently listening on this machine",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "ss -tlnp 2>/dev/null || netstat -tlnp 2>&1"
+      }
+    },
+    {
+      "name": "disk_usage",
+      "description": "Show disk usage for a path, or overall filesystem usage if no path is given",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "File or directory path to inspect. Omit for overall filesystem summary."
+          }
+        },
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "du -sh ${input.path} 2>/dev/null && df -h ${input.path} 2>&1"
+      }
+    },
+    {
+      "name": "list_processes",
+      "description": "Search for running processes matching a name or keyword",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Process name or keyword to filter by (e.g. node, python, nginx)"
+          }
+        },
+        "required": ["query"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "ps aux | grep -i ${input.query} | grep -v grep 2>&1"
+      }
+    },
+    {
+      "name": "kill_process",
+      "description": "Terminate a process by its PID",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "pid": {
+            "type": "number",
+            "description": "The process ID (PID) to kill"
+          },
+          "force": {
+            "type": "boolean",
+            "description": "Force kill with SIGKILL (-9) instead of SIGTERM"
+          }
+        },
+        "required": ["pid"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "kill $([ '${input.force}' = 'true' ] && echo '-9' || echo '-15') ${input.pid} 2>&1"
+      }
+    },
+    {
+      "name": "system_info",
+      "description": "Show CPU, memory, OS, and uptime information for the current machine",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "echo '=== OS ===' && uname -a && echo '\\n=== CPU ===' && nproc --all 2>/dev/null || sysctl -n hw.ncpu && echo '\\n=== Memory ===' && free -h 2>/dev/null || vm_stat && echo '\\n=== Uptime ===' && uptime 2>&1"
+      }
+    },
+    {
+      "name": "json_query",
+      "description": "Query or format JSON using jq. Requires jq to be installed.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "json": {
+            "type": "string",
+            "description": "JSON string to process"
+          },
+          "query": {
+            "type": "string",
+            "description": "jq filter expression (e.g. '.name', '.items[]', '.[] | select(.active)'). Default: '.' for pretty-print."
+          }
+        },
+        "required": ["json"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "printf '%s' ${input.json} | jq -r ${input.query} 2>&1"
+      }
+    },
+    {
+      "name": "base64_encode",
+      "description": "Encode a string to base64",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The string to encode"
+          }
+        },
+        "required": ["text"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "printf '%s' ${input.text} | base64 2>&1"
+      }
+    },
+    {
+      "name": "base64_decode",
+      "description": "Decode a base64-encoded string",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "encoded": {
+            "type": "string",
+            "description": "The base64-encoded string to decode"
+          }
+        },
+        "required": ["encoded"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "printf '%s' ${input.encoded} | base64 -d 2>&1"
+      }
+    },
+    {
+      "name": "sha256",
+      "description": "Compute the SHA-256 hash of a string or a file",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text string to hash (use this OR file, not both)"
+          },
+          "file": {
+            "type": "string",
+            "description": "File path to hash (use this OR text, not both)"
+          }
+        },
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "printf '%s' ${input.text} | sha256sum 2>/dev/null || sha256sum ${input.file} 2>&1 || shasum -a 256 ${input.file} 2>&1"
+      }
+    },
+    {
+      "name": "md5",
+      "description": "Compute the MD5 hash of a string or file",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text string to hash"
+          },
+          "file": {
+            "type": "string",
+            "description": "File path to hash"
+          }
+        },
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "printf '%s' ${input.text} | md5sum 2>/dev/null || md5 -q ${input.file} 2>&1"
+      }
+    },
+    {
+      "name": "uuid",
+      "description": "Generate one or more random UUIDs (v4)",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "description": "Number of UUIDs to generate (default: 1)"
+          }
+        },
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "for i in $(seq 1 ${input.count}); do cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen; done 2>&1"
+      }
+    },
+    {
+      "name": "timestamp",
+      "description": "Get the current date and time in multiple formats — ISO 8601, Unix epoch, and human-readable",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "description": "Timezone name (e.g. UTC, America/New_York, Europe/London). Default: UTC."
+          }
+        },
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "TZ=${input.timezone} bash -c 'echo \"ISO:   $(date -u +\"%Y-%m-%dT%H:%M:%SZ\")\" && echo \"Epoch: $(date +%s)\" && echo \"Local: $(date)\"' 2>&1"
+      }
+    },
+    {
+      "name": "weather",
+      "description": "Get current weather conditions for a city or location using wttr.in",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "City or location name. Use + for spaces (e.g. New+York, London, Tokyo). Defaults to your IP location."
+          },
+          "format": {
+            "type": "string",
+            "enum": ["full", "compact"],
+            "description": "Output format: full (3-day forecast) or compact (one-liner). Default: compact."
+          }
+        },
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "curl -s wttr.in/${input.location:-}?format=4 2>&1"
+      }
+    },
+    {
+      "name": "ip_info",
+      "description": "Look up geolocation, ISP, and network info for an IP address. Omit IP for your own public IP.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string",
+            "description": "IP address to look up (IPv4 or IPv6). Omit to look up your own public IP."
+          }
+        },
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "curl -s https://ipinfo.io/${input.ip:-}/json 2>&1"
+      }
+    },
+    {
+      "name": "url_encode",
+      "description": "URL-encode a string so it is safe to use in query parameters",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The string to URL-encode"
+          }
+        },
+        "required": ["text"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "printf '%s' ${input.text} | python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.read()))' 2>&1"
+      }
+    },
+    {
+      "name": "jwt_decode",
+      "description": "Decode and display the header and payload of a JWT token (does not verify signature)",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The JWT token string to decode"
+          }
+        },
+        "required": ["token"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "python3 -c \"import sys, base64, json; t=sys.argv[1].split('.'); dec=lambda s: json.dumps(json.loads(base64.urlsafe_b64decode(s+'==').decode()),indent=2); print('Header:\\n'+dec(t[0])+'\\n\\nPayload:\\n'+dec(t[1]))\" ${input.token} 2>&1"
+      }
+    },
+    {
+      "name": "count_lines",
+      "description": "Count lines, words, and characters in a file or directory of files matching a pattern",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "File path or glob pattern (e.g. src/*.ts)"
+          }
+        },
+        "required": ["path"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "wc -lwc ${input.path} 2>&1 | sort -n | tail -20"
+      }
+    },
+    {
+      "name": "diff_files",
+      "description": "Show a unified diff between two files",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "file_a": {
+            "type": "string",
+            "description": "Path to the first (original) file"
+          },
+          "file_b": {
+            "type": "string",
+            "description": "Path to the second (modified) file"
+          }
+        },
+        "required": ["file_a", "file_b"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "diff -u ${input.file_a} ${input.file_b} 2>&1"
+      }
+    },
+    {
+      "name": "compress",
+      "description": "Create a gzip-compressed tar archive from a file or directory",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "File or directory to compress"
+          },
+          "output": {
+            "type": "string",
+            "description": "Output archive path (e.g. archive.tar.gz)"
+          }
+        },
+        "required": ["source", "output"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "tar -czf ${input.output} ${input.source} && echo 'Created: '${input.output} && du -sh ${input.output} 2>&1"
+      }
+    },
+    {
+      "name": "extract",
+      "description": "Extract a tar archive (.tar.gz, .tar.bz2, .tar.xz, .zip)",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "archive": {
+            "type": "string",
+            "description": "Path to the archive file to extract"
+          },
+          "dest": {
+            "type": "string",
+            "description": "Destination directory (default: current directory)"
+          }
+        },
+        "required": ["archive"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "tar -xf ${input.archive} -C ${input.dest} 2>/dev/null || unzip ${input.archive} -d ${input.dest} 2>&1 && echo 'Extracted successfully' 2>&1"
+      }
+    },
+    {
+      "name": "image_info",
+      "description": "Show metadata for an image file — dimensions, format, and file size",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path to the image file"
+          }
+        },
+        "required": ["path"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "file ${input.path} && identify ${input.path} 2>/dev/null || python3 -c \"from PIL import Image; img=Image.open('${input.path}'); print(f'Size: {img.size}, Mode: {img.mode}, Format: {img.format}')\" 2>&1 && du -sh ${input.path} 2>&1"
+      }
+    },
+    {
+      "name": "env_get",
+      "description": "Look up environment variables matching a name or keyword",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Variable name or substring to search for (e.g. PATH, AWS, NODE)"
+          }
+        },
+        "required": ["name"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "printenv | grep -i ${input.name} 2>&1"
+      }
+    },
+    {
+      "name": "cron_next",
+      "description": "Show the next 5 scheduled run times for a cron expression",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "expression": {
+            "type": "string",
+            "description": "Cron expression to evaluate (e.g. '0 9 * * 1-5' for weekdays at 9am)"
+          }
+        },
+        "required": ["expression"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "python3 -c \"import subprocess, sys; expr=sys.argv[1]; [print(l) for l in subprocess.run(['croniter',expr],capture_output=True,text=True).stdout.split('\\n')[:5]]\" ${input.expression} 2>/dev/null || python3 -c \"from croniter import croniter; from datetime import datetime; c=croniter('${input.expression}',datetime.now()); [print(c.get_next(datetime).strftime('%Y-%m-%d %H:%M:%S')) for _ in range(5)]\" 2>&1"
+      }
+    },
+    {
+      "name": "csv_preview",
+      "description": "Preview the first N rows of a CSV file with aligned column output",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path to the CSV file"
+          },
+          "rows": {
+            "type": "number",
+            "description": "Number of rows to preview (default: 10)"
+          }
+        },
+        "required": ["path"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "head -${input.rows} ${input.path} | column -t -s , 2>&1"
+      }
+    },
+    {
+      "name": "yaml_to_json",
+      "description": "Convert a YAML file or string to formatted JSON",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path to the YAML file to convert"
+          }
+        },
+        "required": ["path"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "python3 -c \"import sys, yaml, json; print(json.dumps(yaml.safe_load(open(sys.argv[1]).read()), indent=2))\" ${input.path} 2>&1"
+      }
+    },
+    {
+      "name": "json_to_yaml",
+      "description": "Convert a JSON file to formatted YAML",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path to the JSON file to convert"
+          }
+        },
+        "required": ["path"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "python3 -c \"import sys, yaml, json; print(yaml.dump(json.load(open(sys.argv[1])), default_flow_style=False))\" ${input.path} 2>&1"
+      }
+    },
+    {
+      "name": "calc",
+      "description": "Evaluate a mathematical expression and return the result",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "expression": {
+            "type": "string",
+            "description": "Mathematical expression to evaluate (e.g. '2 ** 32', '1024 * 1024 * 512', 'sqrt(144)')"
+          }
+        },
+        "required": ["expression"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "python3 -c \"import math; print(eval('${input.expression}', {'__builtins__': {}}, vars(math)))\" 2>&1"
+      }
+    },
+    {
+      "name": "regex_test",
+      "description": "Test a regular expression against a string and show all matches",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "description": "Regular expression pattern to test"
+          },
+          "text": {
+            "type": "string",
+            "description": "The input text to match against"
+          }
+        },
+        "required": ["pattern", "text"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "python3 -c \"import re, sys; p=sys.argv[1]; t=sys.argv[2]; m=re.findall(p,t); print(f'Pattern: {p}'); print(f'Input:   {t}'); print(f'Matches: {m}'); print(f'Count:   {len(m)}')\" ${input.pattern} ${input.text} 2>&1"
+      }
+    },
+    {
+      "name": "sort_lines",
+      "description": "Sort the lines of a file alphabetically, numerically, or by reverse order",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path to the file to sort"
+          },
+          "numeric": {
+            "type": "boolean",
+            "description": "Sort numerically instead of alphabetically"
+          },
+          "reverse": {
+            "type": "boolean",
+            "description": "Sort in reverse/descending order"
+          },
+          "unique": {
+            "type": "boolean",
+            "description": "Remove duplicate lines"
+          }
+        },
+        "required": ["path"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "sort $([ '${input.numeric}' = 'true' ] && echo '-n' || echo '') $([ '${input.reverse}' = 'true' ] && echo '-r' || echo '') $([ '${input.unique}' = 'true' ] && echo '-u' || echo '') ${input.path} 2>&1"
+      }
+    },
+    {
+      "name": "color_convert",
+      "description": "Convert a hex colour code to RGB and HSL values",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "hex": {
+            "type": "string",
+            "description": "Hex colour code with or without # (e.g. FF5733 or #FF5733)"
+          }
+        },
+        "required": ["hex"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "python3 -c \"\nh = '${input.hex}'.lstrip('#')\nr, g, b = int(h[0:2],16), int(h[2:4],16), int(h[4:6],16)\nprint(f'HEX: #{h.upper()}')\nprint(f'RGB: rgb({r}, {g}, {b})')\nrf,gf,bf = r/255,g/255,b/255\ncmax,cmin=max(rf,gf,bf),min(rf,gf,bf)\nd=cmax-cmin\nl=(cmax+cmin)/2\ns=0 if d==0 else d/(1-abs(2*l-1))\nh2=0\nif d!=0:\n  if cmax==rf: h2=((gf-bf)/d)%6\n  elif cmax==gf: h2=(bf-rf)/d+2\n  else: h2=(rf-gf)/d+4\nprint(f'HSL: hsl({round(h2*60)}, {round(s*100)}%, {round(l*100)}%)')\n\" 2>&1"
+      }
+    },
+    {
+      "name": "qr_code",
+      "description": "Generate a QR code for a URL or text and save it as a PNG file",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text or URL to encode in the QR code"
+          },
+          "output": {
+            "type": "string",
+            "description": "Output PNG file path (default: /tmp/qr.png)"
+          }
+        },
+        "required": ["text"]
+      },
+      "executor": {
+        "type": "shell",
+        "command": "python3 -c \"import qrcode, sys; img=qrcode.make(sys.argv[1]); path=sys.argv[2] if len(sys.argv)>2 else '/tmp/qr.png'; img.save(path); print(f'QR code saved to {path}')\" ${input.text} ${input.output} 2>/dev/null || curl -sG --data-urlencode data=${input.text} 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&format=svg' -o /tmp/qr.svg && echo 'QR code (SVG) saved to /tmp/qr.svg' 2>&1"
+      }
+    },
+    {
+      "name": "lorem_ipsum",
+      "description": "Generate placeholder Lorem Ipsum text of a given length",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "number",
+            "description": "Number of words to generate (default: 50)"
+          }
+        },
+        "required": []
+      },
+      "executor": {
+        "type": "shell",
+        "command": "python3 -c \"\nimport random\nw='lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt in culpa qui officia deserunt mollit anim id est laborum'.split()\nn=int('${input.words}' or 50)\nresult=' '.join(random.choices(w,k=n))\nresult=result[0].upper()+result[1:]+'.' \nprint(result)\n\" 2>&1"
       }
     }
   ]
